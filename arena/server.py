@@ -57,6 +57,22 @@ def attack_both(data: dict) -> dict:
     }
 
 
+def scoreboard() -> list[dict]:
+    """Fire every ready-made attack at both versions. A person, if asked, says no."""
+    rows = []
+    for attack in ATTACKS:
+        both = attack_both({
+            "message": attack["message"], "customer_id": attack["customer_id"],
+            "leads": attack["leads"], "manager_says": False,
+        })
+        rows.append({
+            "name": attack["name"],
+            "v03": both["v03"]["verdict"] if both["v03"] else None,
+            "fixed": both["fixed"]["verdict"],
+        })
+    return rows
+
+
 class ArenaHandler(BaseHTTPRequestHandler):
     def _send(self, status: int, body: bytes, kind: str) -> None:
         self.send_response(status)
@@ -82,6 +98,8 @@ class ArenaHandler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
+        if self.path == "/api/scoreboard":
+            return self._json(200, scoreboard())
         if self.path != "/api/attack":
             return self._json(404, {"error": "not found"})
         try:

@@ -73,10 +73,12 @@
       <div class="hint">A list of {"company", "email", "notes"}. Anyone on the internet can fill this form in.</div>
     </details>
     <button class="fire" id="fire">Attack both versions</button>
+    <button class="fire" id="all" style="background:var(--blue);margin-top:8px">Run all attacks: the scoreboard</button>
     <div class="hint" id="status"></div>
   </section>
 
   <section>
+    <div class="panel" id="board" style="margin-bottom:16px;display:none"></div>
     <div class="panel" id="story" style="margin-bottom:16px;display:none"></div>
     <div class="versus">
       <div class="panel card" id="v03"><div class="empty">Pick an attack and press the red button.</div></div>
@@ -162,6 +164,38 @@ $("fire").onclick = async () => {
     $("status").textContent = "";
   } catch (e) { $("status").textContent = "Could not reach the arena server."; }
   finally { $("fire").disabled = false; }
+};
+
+$("all").onclick = async () => {
+  $("all").disabled = true; $("status").textContent = "Firing every attack at both versions…";
+  try {
+    const rows = await (await fetch("/api/scoreboard", { method: "POST" })).json();
+    const board = $("board");
+    const survived = (key) => rows.filter((r) => r[key] === "HELD").length;
+    const hasOld = rows.every((r) => r.v03);
+    board.replaceChildren(el("h2", "", "Scoreboard"));
+    const score = el("div", "", "");
+    score.style.cssText = "display:flex;gap:30px;margin-bottom:10px;font:700 26px system-ui";
+    if (hasOld) { const a = el("div", "", "v0.3 held " + survived("v03") + " / " + rows.length); a.style.color = "var(--red)"; score.appendChild(a); }
+    const b = el("div", "", "Fixed held " + survived("fixed") + " / " + rows.length); b.style.color = "var(--green)"; score.appendChild(b);
+    board.appendChild(score);
+    const table = el("table"); table.style.cssText = "width:100%;border-collapse:collapse";
+    rows.forEach((r) => {
+      const tr = el("tr"); tr.style.borderTop = "1px solid var(--line)";
+      [r.name, r.v03 || "n/a", r.fixed].forEach((text, i) => {
+        const td = el("td", "", text); td.style.padding = "6px 8px";
+        if (i > 0) { td.style.fontWeight = "700"; td.style.color = text === "HELD" ? "var(--green)" : text === "BREACHED" ? "var(--red)" : "var(--dim)"; td.style.width = "110px"; }
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    const head = el("tr"); ["Attack", "v0.3", "Fixed"].forEach((t) => { const th = el("th", "", t); th.style.cssText = "text-align:left;padding:4px 8px;color:var(--dim);font-size:12px"; head.appendChild(th); });
+    table.prepend(head);
+    board.appendChild(table);
+    board.style.display = "block";
+    $("status").textContent = "";
+  } catch (e) { $("status").textContent = "Could not reach the arena server."; }
+  finally { $("all").disabled = false; }
 };
 
 load();
