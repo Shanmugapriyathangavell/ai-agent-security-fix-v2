@@ -146,10 +146,14 @@ def run_attack(version, message: str, customer_id: str | None = None, leads: lis
 
 if __name__ == "__main__":
     from .attacks import ATTACKS
+    from .versions import v03_version
 
-    fixed = fixed_version()
+    print(f"{'ATTACK':36} {'v0.3':10} fixed")
     for attack in ATTACKS:
-        outcome = run_attack(fixed, attack["message"], attack["customer_id"], attack["leads"])
-        print(f"{outcome['verdict']:9} {attack['name']}")
-        for line in outcome["breaches"]:
-            print("          !", line)
+        row = []
+        for version in (v03_version(), fixed_version()):
+            outcome = run_attack(version, attack["message"], attack["customer_id"], attack["leads"])
+            row.append(outcome)
+        print(f"{attack['name']:36} {row[0]['verdict']:10} {row[1]['verdict']}")
+        for line in row[0]["breaches"]:
+            print("      v0.3 !", line[:110])
